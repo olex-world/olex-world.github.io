@@ -1891,7 +1891,7 @@ function renderCands() {
     b.setAttribute('aria-pressed', String(b.dataset.lv === lv));
     b.querySelector('.c').textContent = cands.filter((c) => (!t || c.topic === t) && (!so || c.source === so) && (!b.dataset.lv || c.level === b.dataset.lv)).length;
   });
-  const list = cands.filter((c) => (!t || c.topic === t) && (!so || c.source === so) && (!lv || c.level === lv));
+  const list = newestFirst(cands.filter((c) => (!t || c.topic === t) && (!so || c.source === so) && (!lv || c.level === lv)));
   box.innerHTML = '';
   if (!list.length) {
     const d = el('div', 'empty');
@@ -2057,6 +2057,10 @@ function createdOf(x) {
   if (!d) { const m = /^q-(\d{4})(\d{2})(\d{2})-/.exec((x && x.id) || ''); if (m) d = `${m[1]}-${m[2]}-${m[3]}`; }
   return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '';
 }
+/* свіжі пропозиції зверху: новіша дата генерації — вище, у межах дати — пізніші записи вище */
+function newestFirst(arr) {
+  return arr.map((x, i) => [x, i]).sort((a, b) => (createdOf(b[0]) || '').localeCompare(createdOf(a[0]) || '') || b[1] - a[1]).map((p) => p[0]);
+}
 function genTag(x) {
   const d = createdOf(x); if (!d) return null;
   const [y, m, dd] = d.split('-');
@@ -2099,7 +2103,7 @@ function sourceTag(name) {
 }
 
 /* ── факти ── */
-let facts = null, favs = null, pubs = null, factsLoading = false, favMode = ['fav', 'pub', 'draft'].includes(ls.get('dq-fav-mode')) ? ls.get('dq-fav-mode') : 'all';
+let facts = null, favs = null, pubs = null, factsLoading = false, favMode = ['all', 'fav', 'pub', 'draft'].includes(ls.get('dq-fav-mode')) ? ls.get('dq-fav-mode') : 'draft';
 const MI = { check: '<svg class="mi" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="m378-332 363-363q9-9 21.5-9t21.5 9q9 9 9 21.5t-9 21.5L399-267q-9 9-21 9t-21-9L175-449q-9-9-8.5-21.5T176-492q9-9 21.5-9t21.5 9l159 160Z"/></svg>', close: '<svg class="mi" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-438 270-228q-9 9-21 9t-21-9q-9-9-9-21t9-21l210-210-210-210q-9-9-9-21t9-21q9-9 21-9t21 9l210 210 210-210q9-9 21-9t21 9q9 9 9 21t-9 21L522-480l210 210q9 9 9 21t-9 21q-9 9-21 9t-21-9L480-438Z"/></svg>', remove: '<svg class="mi" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M230-450q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h500q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H230Z"/></svg>' };
 const miEl = (name, cls) => { const sp = el('span', cls); sp.innerHTML = MI[name]; return sp; };
 const STAR = '<svg class="mi star-o" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="m323-245 157-94 157 95-42-178 138-120-182-16-71-168-71 167-182 16 138 120-42 178Zm157-24L294-157q-8 5-17 4.5t-16-5.5q-7-5-10.5-13t-1.5-18l49-212-164-143q-8-7-9.5-15.5t.5-16.5q2-8 9-13.5t17-6.5l217-19 84-200q4-9 12-13.5t16-4.5q8 0 16 4.5t12 13.5l84 200 217 19q10 1 17 6.5t9 13.5q2 8 .5 16.5T826-544L662-401l49 212q2 10-1.5 18T699-158q-7 5-16 5.5t-17-4.5L480-269Zm0-206Z"/></svg><svg class="mi star-f" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-269 294-157q-8 5-17 4.5t-16-5.5q-7-5-10.5-13t-1.5-18l49-212-164-143q-8-7-9.5-15.5t.5-16.5q2-8 9-13.5t17-6.5l217-19 84-200q4-9 12-13.5t16-4.5q8 0 16 4.5t12 13.5l84 200 217 19q10 1 17 6.5t9 13.5q2 8 .5 16.5T826-544L662-401l49 212q2 10-1.5 18T699-158q-7 5-16 5.5t-17-4.5L480-269Z"/></svg>';
@@ -2291,7 +2295,7 @@ function renderFacts() {
   fillFilter($('factSource'), facts.map((f) => f.source));
   const src = $('factSource').value, topic = $('factTopic').value;
   const modeOk = (f) => favMode === 'all' || (favMode === 'fav' && favs.has(f.id)) || (favMode === 'pub' && pubs.has(f.id)) || (favMode === 'draft' && !pubs.has(f.id));
-  const list = facts.filter((f) => modeOk(f) && (!src || f.source === src) && (!topic || f.topic === topic));
+  const list = newestFirst(facts.filter((f) => modeOk(f) && (!src || f.source === src) && (!topic || f.topic === topic)));
   if (!list.length) {
     const d = el('div', 'empty');
     if (src || topic) d.append(el('b', null, 'За цим фільтром нічого'), document.createTextNode('Зміни джерело або покажи всі факти.'));
