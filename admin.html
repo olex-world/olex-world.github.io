@@ -1069,7 +1069,7 @@ async function login(k) {
     if (ls.get(TAB_STORE) === 'facts') loadFacts();
     if (ls.get(TAB_STORE) === 'analytics') { loadTraffic(); loadActivity(); loadInterest(); loadAnalyses(); }
     if (ls.get(TAB_STORE) === 'actions') loadSubs();
-    if (ls.get(TAB_STORE) === 'new') loadCands();
+    if (ls.get(TAB_STORE) === 'new') { loadCands(); loadFacts(); }
     else importBatches().then(() => dqApi('adminCandidates', { key })).then((c) => { if (!cands) { cands = c; $('tabNewCount').textContent = c.length || ''; } }).catch(() => {});
   } catch (err) {
     if (/ключ|пароль/i.test((err && err.message) || '')) ls.del(KEY_STORE);
